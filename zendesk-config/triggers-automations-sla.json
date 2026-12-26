@@ -1,0 +1,37 @@
+{
+  "suite": "Zendesk Support + Guide + Explore (Reference Blueprint)",
+  "triggers": [
+    {
+      "id": "TRG-01",
+      "title": "Route Critical API/Outage to N2",
+      "conditions_all": ["ticket_is_created", "comment_contains_any(503, 500, timeout, webhook, fora do ar)"],
+      "actions": ["set_group: N2 - Incidentes & API", "set_priority: urgent", "add_tags: incident_api, escalated_n2"]
+    },
+    {
+      "id": "TRG-02",
+      "title": "Route Billing/Refund to Finance",
+      "conditions_all": ["ticket_is_created", "comment_contains_any(estorno, cobranca duplicada, boleto, fatura)"],
+      "actions": ["set_group: Financeiro & Faturamento", "set_priority: high", "add_tags: billing_review"]
+    },
+    {
+      "id": "TRG-03",
+      "title": "Prioritize Enterprise/VIP Queue",
+      "conditions_all": ["ticket_is_created", "org_tier_is: enterprise"],
+      "actions": ["set_group: CX - Contas VIP", "set_priority: high", "add_tags: vip_account"]
+    }
+  ],
+  "automations": [
+    {
+      "id": "AUT-01-SLA-BREACH-WARN",
+      "title": "Pre-Breach SLA Alert (Anti-Loop Protected)",
+      "conditions_all": ["status_is: open", "hours_since_open >= 75%_of_FRT", "tags_do_not_contain: sla_warning_sent"],
+      "actions": ["notify_group_lead", "add_tags: sla_warning_sent"]
+    }
+  ],
+  "sla_policies": {
+    "urgent": { "first_reply_minutes": 15, "next_reply_minutes": 30, "resolution_hours": 4 },
+    "high": { "first_reply_minutes": 60, "next_reply_minutes": 120, "resolution_hours": 8 },
+    "normal": { "first_reply_minutes": 240, "next_reply_minutes": 480, "resolution_hours": 24 },
+    "low": { "first_reply_minutes": 480, "next_reply_minutes": 960, "resolution_hours": 72 }
+  }
+}

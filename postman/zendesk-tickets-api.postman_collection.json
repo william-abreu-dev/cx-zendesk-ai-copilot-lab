@@ -1,0 +1,56 @@
+{
+  "info": {
+    "name": "Zendesk Support API · CX Engineering Lab Collection",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "zendeskSubdomain", "value": "your-sandbox-subdomain" },
+    { "key": "zendeskEmail", "value": "agent@example.com" },
+    { "key": "zendeskApiToken", "value": "REPLACE_WITH_LOCAL_TOKEN" },
+    { "key": "ticketId", "value": "101" }
+  ],
+  "item": [
+    {
+      "name": "01 - Create Ticket (Triage Intake)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "https://{{zendeskSubdomain}}.zendesk.com/api/v2/tickets.json",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"ticket\": {\n    \"subject\": \"Webhook HTTP 503 em producao\",\n    \"priority\": \"urgent\",\n    \"tags\": [\"incident_api\", \"lgpd_masked\"],\n    \"comment\": {\n      \"body\": \"Incidente reportado apos deploy. Dados sensiveis previamente mascarados.\"\n    }\n  }\n}"
+        }
+      }
+    },
+    {
+      "name": "02 - Add Internal Copilot Note (HITL Draft)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "https://{{zendeskSubdomain}}.zendesk.com/api/v2/tickets/{{ticketId}}.json",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"ticket\": {\n    \"comment\": {\n      \"public\": false,\n      \"body\": \"[AI COPILOT DRAFT - PENDING AGENT APPROVAL] Fonte: KB-101. Validar retorno HTTP 200 e reprocessar DLQ.\"\n    }\n  }\n}"
+        }
+      }
+    },
+    {
+      "name": "03 - Search Open Urgent Tickets (SLA Queue)",
+      "request": {
+        "method": "GET",
+        "url": "https://{{zendeskSubdomain}}.zendesk.com/api/v2/search.json?query=type:ticket+status:open+priority:urgent"
+      }
+    },
+    {
+      "name": "04 - List Support Groups",
+      "request": {
+        "method": "GET",
+        "url": "https://{{zendeskSubdomain}}.zendesk.com/api/v2/groups.json"
+      }
+    }
+  ]
+}

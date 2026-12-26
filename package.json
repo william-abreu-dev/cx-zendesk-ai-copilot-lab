@@ -1,0 +1,28 @@
+{
+  "name": "cx-zendesk-ai-copilot-lab",
+  "version": "1.0.0",
+  "private": false,
+  "type": "module",
+  "description": "High-volume CX & Zendesk Suite Lab: Triggers, Anti-Loop Automations, SLA Policies, LGPD PII Masking, Auditable RAG and Supervised Agent Copilot (HITL).",
+  "scripts": {
+    "test": "node --test tests/copilot-guardrails.test.mjs",
+    "test:guardrails": "node --test tests/copilot-guardrails.test.mjs",
+    "build:pages": "node scripts/build-pages.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "keywords": [
+    "zendesk",
+    "cx",
+    "itsm",
+    "rag",
+    "ai-copilot",
+    "lgpd",
+    "human-in-the-loop",
+    "sla",
+    "automation"
+  ],
+  "author": "William Abreu",
+  "license": "MIT"
+}

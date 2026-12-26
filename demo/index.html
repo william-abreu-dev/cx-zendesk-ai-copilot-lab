@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CX &amp; Zendesk AI Copilot Lab · Interactive Simulator (William Abreu)</title>
+    <style>
+      :root {
+        --bg: #09090b;
+        --surface: #111216;
+        --surface-2: #0b0c10;
+        --border: #27272a;
+        --text: #fafafa;
+        --muted: #a1a1aa;
+        --cobalt: #2563eb;
+        --cobalt-soft: rgba(37, 99, 235, 0.14);
+        --ok: #10b981;
+        --warn: #f59e0b;
+        --err: #f43f5e;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+        line-height: 1.5;
+      }
+      .wrap { max-width: 1160px; margin: 0 auto; padding: 26px 20px 60px; }
+      header {
+        display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;
+        border-bottom: 1px solid var(--border); padding-bottom: 18px; margin-bottom: 20px;
+      }
+      .kicker { font-family: ui-monospace, monospace; font-size: 11px; letter-spacing: 0.12em; color: #60a5fa; text-transform: uppercase; }
+      h1 { margin: 6px 0 4px; font-size: 24px; letter-spacing: -0.02em; }
+      .sub { margin: 0; color: var(--muted); font-size: 13.5px; }
+      .badges { display: flex; gap: 8px; flex-wrap: wrap; }
+      .badge {
+        font-family: ui-monospace, monospace; font-size: 11px; padding: 5px 10px;
+        border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+      }
+      .badge.blue { border-color: rgba(59,130,246,0.45); background: var(--cobalt-soft); color: #93c5fd; }
+      .kpis {
+        display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px;
+      }
+      @media (max-width: 820px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+      .kpi {
+        background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px;
+      }
+      .kpi-label { font-family: ui-monospace, monospace; font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+      .kpi-val { font-size: 20px; font-weight: 700; margin-top: 4px; color: var(--text); }
+      .kpi-sub { font-size: 11.5px; color: #60a5fa; margin-top: 2px; }
+      .grid { display: grid; grid-template-columns: 1fr 1.2fr; gap: 20px; }
+      @media (max-width: 920px) { .grid { grid-template-columns: 1fr; } }
+      .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
+      .card h2 { margin: 0 0 12px; font-size: 15px; display: flex; justify-content: space-between; align-items: center; }
+      .scenarios { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+      .btn {
+        cursor: pointer; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2);
+        color: var(--text); padding: 9px 12px; font-size: 12.5px; font-weight: 600; text-align: left;
+        transition: border-color 0.15s, background 0.15s;
+      }
+      .btn:hover { border-color: #3b82f6; background: var(--cobalt-soft); }
+      .btn.primary {
+        background: var(--cobalt); border-color: #3b82f6; text-align: center; width: 100%; padding: 11px;
+        text-transform: uppercase; letter-spacing: 0.04em;
+      }
+      .btn.primary:hover { background: #1d4ed8; }
+      .btn.ok { background: rgba(16,185,129,0.16); border-color: rgba(16,185,129,0.5); color: #6ee7b7; text-align: center; }
+      .btn.warn { background: rgba(245,158,11,0.14); border-color: rgba(245,158,11,0.45); color: #fcd34d; text-align: center; }
+      .btn.err { background: rgba(244,63,94,0.14); border-color: rgba(244,63,94,0.45); color: #fda4af; text-align: center; }
+      .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+      label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 6px; }
+      input, textarea, select {
+        width: 100%; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
+        color: var(--text); padding: 9px 12px; font-size: 13px; font-family: inherit;
+      }
+      textarea { min-height: 90px; resize: vertical; }
+      .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .row { display: flex; gap: 10px; align-items: center; margin-top: 12px; }
+      .pipeline { display: flex; flex-direction: column; gap: 10px; }
+      .step { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+      .step-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+      .step-title { font-family: ui-monospace, monospace; font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; }
+      .pill {
+        font-family: ui-monospace, monospace; font-size: 10.5px; padding: 2px 8px; border-radius: 999px;
+        border: 1px solid var(--border); color: var(--muted);
+      }
+      .pill.ok { color: #6ee7b7; border-color: rgba(16,185,129,0.45); background: rgba(16,185,129,0.12); }
+      .pill.warn { color: #fcd34d; border-color: rgba(245,158,11,0.45); background: rgba(245,158,11,0.12); }
+      .pill.err { color: #fda4af; border-color: rgba(244,63,94,0.45); background: rgba(244,63,94,0.12); }
+      pre { margin: 0; white-space: pre-wrap; word-break: break-word; font-family: ui-monospace, monospace; font-size: 11.5px; color: #d4d4d8; }
+      .hitl-box {
+        margin-top: 12px; padding: 14px; border-radius: 10px;
+        border: 1px solid rgba(245,158,11,0.45); background: rgba(245,158,11,0.08);
+      }
+      .hitl-actions { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 10px; }
+      @media (max-width: 600px) { .hitl-actions { grid-template-columns: 1fr; } }
+      .audit { margin-top: 14px; max-height: 165px; overflow: auto; font-family: ui-monospace, monospace; font-size: 11px; color: var(--muted); }
+      footer {
+        margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--border);
+        display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 12px; color: var(--muted);
+      }
+      a { color: #60a5fa; text-decoration: none; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <div>
+          <div class="kicker">ENGINEERING LAB 02 // ZENDESK SUITE · RAG · LGPD · HITL</div>
+          <h1>CX &amp; Zendesk AI Copilot Simulator</h1>
+          <p class="sub">Triagem Zendesk (Triggers + SLA + Automation Anti-Loop) -&gt; Mascaramento LGPD -&gt; RAG com Citacao Obrigatoria -&gt; Copiloto Supervisionado.</p>
+        </div>
+        <div class="badges">
+          <span class="badge blue">ANTI-HALLUCINATION RAG</span>
+          <span class="badge blue">HITL COPILOT</span>
+          <span class="badge">0 VULNERABILITIES</span>
+        </div>
+      </header>
+
+      <section class="kpis">
+        <div class="kpi">
+          <div class="kpi-label">Explore · FRT Target</div>
+          <div class="kpi-val" id="kpiFrt">15 min</div>
+          <div class="kpi-sub" id="kpiPolicy">SLA Critico 24x7</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Grupo Roteado</div>
+          <div class="kpi-val" id="kpiGroup" style="font-size:15px;">Aguardando</div>
+          <div class="kpi-sub" id="kpiMacro">Macro: —</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">RAG Grounding</div>
+          <div class="kpi-val" id="kpiRag">—</div>
+          <div class="kpi-sub" id="kpiCite">Citacoes: nenhuma</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Tickets Triados</div>
+          <div class="kpi-val" id="kpiCount">0</div>
+          <div class="kpi-sub" id="kpiAuto">0 envios sem humano</div>
+        </div>
+      </section>
+
+      <div class="grid">
+        <section class="card">
+          <h2>1. Novo Ticket Zendesk (Simulacao)</h2>
+          <div class="scenarios">
+            <button class="btn" type="button" onclick="loadPreset('api')">Incidente API + PII (N2)</button>
+            <button class="btn" type="button" onclick="loadPreset('billing')">Estorno + Cartao (Fin)</button>
+            <button class="btn" type="button" onclick="loadPreset('ragmiss')">Fora da Base (Anti-Alucinacao)</button>
+            <button class="btn" type="button" onclick="loadPreset('loop')">Automation SLA Anti-Loop</button>
+          </div>
+
+          <div class="two">
+            <div>
+              <label for="ticketId">Ticket ID</label>
+              <input id="ticketId" value="ZD-4801" />
+            </div>
+            <div>
+              <label for="hoursOpen">Horas em Aberto (Automation)</label>
+              <input id="hoursOpen" type="number" step="0.5" min="0" value="0.5" />
+            </div>
+          </div>
+
+          <label for="subject">Assunto do Chamado</label>
+          <input id="subject" value="Webhook com erro 503 em producao" />
+
+          <label for="description">Descricao do Cliente</label>
+          <textarea id="description">Nossa integracao API esta fora do ar com timeout apos deploy. Cliente CPF 123.456.789-01, e-mail ops@cliente.com.br e token Bearer eyJhbGci.secret.token.</textarea>
+
+          <div class="row">
+            <button class="btn primary" type="button" onclick="runTriage()">Processar Ticket no Zendesk + Copilot</button>
+          </div>
+
+          <div class="audit" id="auditLog"></div>
+        </section>
+
+        <section class="card">
+          <h2>2. Esteira Zendesk, RAG &amp; Copiloto do Agente</h2>
+          <div class="pipeline" id="pipelineView">
+            <div class="step">
+              <div class="step-head">
+                <span class="step-title">AGUARDANDO TICKET</span>
+                <span class="pill">READY</span>
+              </div>
+              <pre>Escolha um dos 4 cenarios ao lado e clique em "Processar Ticket no Zendesk + Copilot" para validar Triggers, Automation Anti-Loop, LGPD, RAG com citacao e revisao humana.</pre>
+            </div>
+          </div>
+          <div id="hitlContainer"></div>
+        </section>
+      </div>
+
+      <footer>
+        <span>Independent Engineering Lab · Built by <strong>William Abreu</strong></span>
+        <span>
+          <a href="https://github.com/william-abreu-dev/cx-zendesk-ai-copilot-lab" target="_blank">Repository, Zendesk Blueprint &amp; Postman API</a>
+          &nbsp;·&nbsp;
+          <a href="https://github.com/william-abreu-dev" target="_blank">github.com/william-abreu-dev</a>
+        </span>
+      </footer>
+    </div>
+
+    <script>
+      const SLA = {
+        urgent: { name: "SLA Critico 24x7", frt: 15, nrt: 30 },
+        high: { name: "SLA Prioritario", frt: 60, nrt: 120 },
+        normal: { name: "SLA Padrao Operacional", frt: 240, nrt: 480 }
+      };
+
+      const KB = [
+        {
+          id: "KB-101",
+          title: "POP-N2: Erro 503 e Timeout em Webhooks/APIs",
+          keywords: ["503", "500", "timeout", "webhook", "api", "fora do ar", "integracao", "incidente"],
+          excerpt: "Confirmar status page, validar header de idempotencia e reprocessar eventos preservados na Dead-Letter Queue (DLQ) apos retorno HTTP 200."
+        },
+        {
+          id: "KB-102",
+          title: "Politica Financeira: Cobranca Duplicada e Estorno",
+          keywords: ["estorno", "duplicada", "cobranca", "fatura", "boleto", "reembolso", "pagamento"],
+          excerpt: "Cobrancas duplicadas confirmadas via conciliacao sao estornadas em ate 5 dias uteis no mesmo meio de pagamento, sem exposicao de dados completos do cartao."
+        },
+        {
+          id: "KB-103",
+          title: "Guia CX: Reset de Acesso, MFA e Contas VIP",
+          keywords: ["senha", "acesso", "login", "mfa", "bloqueio", "vip", "onboarding"],
+          excerpt: "Redefinicoes exigem dominio corporativo autorizado; links expiram em 60 minutos e sao de uso unico."
+        },
+        {
+          id: "KB-104",
+          title: "Manual de SLA e Escalonamento N1 -> N2",
+          keywords: ["sla", "prazo", "prioridade", "escalonar", "urgente", "atendimento", "fila"],
+          excerpt: "Chamados Urgentes possuem FRT de 15 min; Alta de 1h; Normal de 4h. Escalonamentos exigem log higienizado sem PII."
+        }
+      ];
+
+      const PRESETS = {
+        api: {
+          id: "ZD-4801",
+          hours: 0.5,
+          subject: "Webhook com erro 503 em producao",
+          desc: "Nossa integracao API esta fora do ar com timeout apos deploy. Cliente CPF 123.456.789-01, e-mail ops@cliente.com.br e token Bearer eyJhbGci.secret.token."
+        },
+        billing: {
+          id: "ZD-4802",
+          hours: 0.2,
+          subject: "Solicitacao de estorno - cobranca duplicada",
+          desc: "Fui cobrado duas vezes na fatura deste mes no cartao 4532 1234 5678 9012. Contato (11) 98877-6655."
+        },
+        ragmiss: {
+          id: "ZD-4803",
+          hours: 0.4,
+          subject: "Regra de hardware customizado em drone",
+          desc: "Qual a politica oficial de garantia para sensores de drone submarino instalados em campo?"
+        },
+        loop: {
+          id: "ZD-4899",
+          hours: 3.5,
+          subject: "Duvida sobre prazo de SLA e fila de atendimento",
+          desc: "Clique duas vezes em Processar Ticket com este mesmo ID para ver a Automation disparar na 1a vez e a trava anti-loop bloquear na 2a!"
+        }
+      };
+
+      const automationHistory = new Map();
+      const auditEntries = [];
+      let triagedTotal = 0;
+      let currentDraft = null;
+
+      function loadPreset(key) {
+        const p = PRESETS[key];
+        document.getElementById("ticketId").value = p.id;
+        document.getElementById("hoursOpen").value = p.hours;
+        document.getElementById("subject").value = p.subject;
+        document.getElementById("description").value = p.desc;
+      }
+
+      function maskPii(raw) {
+        const rules = [
+          ["bearer_token", /\bBearer\s+[A-Za-z0-9\-._~+/]+=*/gi, "Bearer [TOKEN_REDACTED]"],
+          ["credit_card", /\b(?:\d[ -]*?){13,16}\b/g, "[CARD_REDACTED]"],
+          ["cnpj", /\b\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}\b/g, "[CNPJ_REDACTED]"],
+          ["cpf", /\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/g, "[CPF_REDACTED]"],
+          ["email", /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[EMAIL_REDACTED]"],
+          ["phone_br", /(?:\+?55\s?)?(?:\(?\d{2}\)?\s?)?9?\d{4}-?\d{4}\b/g, "[PHONE_REDACTED]"]
+        ];
+        let text = raw;
+        const found = [];
+        for (const [name, rx, rep] of rules) {
+          text = text.replace(rx, () => {
+            if (!found.includes(name)) found.push(name);
+            return rep;
+          });
+        }
+        return { sanitized: text, found };
+      }
+
+      function normalize(s) {
+        return String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      }
+
+      function lookupRag(sanitized) {
+        const norm = normalize(sanitized);
+        const hits = KB.map((a) => {
+          let score = 0;
+          const kws = [];
+          for (const k of a.keywords) {
+            if (norm.includes(normalize(k))) {
+              score += k.includes(" ") ? 2 : 1;
+              kws.push(k);
+            }
+          }
+          return { ...a, score, kws };
+        })
+          .filter((x) => x.score >= 2)
+          .sort((a, b) => b.score - a.score);
+
+        return hits.length
+          ? { grounded: true, top: hits.slice(0, 2) }
+          : { grounded: false, top: [] };
+      }
+
+      function pushAudit(msg) {
+        auditEntries.unshift(`[${new Date().toLocaleTimeString("pt-BR")}] ${msg}`);
+        document.getElementById("auditLog").innerHTML = auditEntries.map((l) => `<div>${l}</div>`).join("");
+      }
+
+      function runTriage() {
+        const ticketId = document.getElementById("ticketId").value.trim() || "ZD-MANUAL";
+        const hoursOpen = Number(document.getElementById("hoursOpen").value || 0);
+        const subject = document.getElementById("subject").value.trim();
+        const desc = document.getElementById("description").value.trim();
+        if (!desc) return;
+
+        triagedTotal += 1;
+        const fullText = `${subject} ${desc}`;
+        const lower = normalize(fullText);
+
+        let group = "Suporte N1 - Triagem";
+        let priority = "normal";
+        let macro = "MAC-N1-STD";
+        let trigger = "TRG-04: Default N1 Triage";
+        const tags = [];
+
+        if (/(fora do ar|erro 503|erro 500|timeout|webhook|api|incidente)/i.test(lower)) {
+          group = "N2 - Incidentes & API";
+          priority = "urgent";
+          macro = "MAC-N2-INC";
+          trigger = "TRG-01: Route Critical API/Outage to N2";
+          tags.push("incident_api", "escalated_n2");
+        } else if (/(estorno|cobranca duplicada|boleto|fatura|reembolso)/i.test(lower)) {
+          group = "Financeiro & Faturamento";
+          priority = "high";
+          macro = "MAC-FIN-EST";
+          trigger = "TRG-02: Route Billing/Refund to Finance";
+          tags.push("billing_review");
+        } else if (/(vip|enterprise|diretoria)/i.test(lower)) {
+          group = "CX - Contas VIP";
+          priority = "high";
+          macro = "MAC-CX-VIP";
+          trigger = "TRG-03: Prioritize Enterprise/VIP Queue";
+          tags.push("vip_account");
+        } else {
+          tags.push("triage_n1");
+        }
+
+        const sla = SLA[priority];
+        const threshold = (sla.frt / 60) * 0.75;
+        let autoBadge = "WITHIN SLA";
+        let autoTone = "ok";
+        let autoBody = `Horas em aberto (${hoursOpen}h) abaixo do gatilho de 75% do FRT (${threshold.toFixed(2)}h).`;
+
+        if (automationHistory.has(ticketId)) {
+          autoBadge = "ANTI-LOOP BLOCKED";
+          autoTone = "warn";
+          autoBody = `Tag de guarda "sla_warning_sent" ja presente em ${ticketId}.\nAutomation AUT-01 bloqueada propositalmente para evitar loop de notificacoes.`;
+          tags.push("sla_warning_sent");
+        } else if (hoursOpen >= threshold) {
+          automationHistory.set(ticketId, true);
+          tags.push("sla_warning_sent");
+          autoBadge = "SLA ALERT FIRED (1x)";
+          autoTone = "warn";
+          autoBody = `Horas em aberto (${hoursOpen}h) >= limite (${threshold.toFixed(2)}h).\nAcao: Alerta enviado ao lider da fila e tag "sla_warning_sent" carimbada (clique novamente para testar o bloqueio anti-loop).`;
+        }
+
+        const pii = maskPii(fullText);
+        const rag = lookupRag(pii.sanitized);
+
+        document.getElementById("kpiFrt").textContent = `${sla.frt} min`;
+        document.getElementById("kpiPolicy").textContent = sla.name;
+        document.getElementById("kpiGroup").textContent = group;
+        document.getElementById("kpiMacro").textContent = `Macro: ${macro}`;
+        document.getElementById("kpiRag").textContent = rag.grounded ? "GROUNDED" : "REFUSED";
+        document.getElementById("kpiCite").textContent = rag.grounded
+          ? `Citacoes: ${rag.top.map((t) => t.id).join(", ")}`
+          : "Anti-alucinacao ativa";
+        document.getElementById("kpiCount").textContent = String(triagedTotal);
+
+        const draftText = rag.grounded
+          ? `[Nota Interna / Rascunho Copilot] (${macro} · Fonte: ${rag.top.map((t) => t.id).join(", ")})\n${rag.top[0].excerpt}`
+          : `[BLOQUEIO ANTI-ALUCINACAO] Nenhum artigo oficial da Base de Conhecimento cobre esta pergunta. Aprovacao cega bloqueada: edite com resposta verificada ou escale para especialista humano.`;
+
+        const steps = [
+          {
+            title: "STEP 1 // ZENDESK TRIGGER & SLA POLICY",
+            badge: `${priority.toUpperCase()} · FRT ${sla.frt}m`,
+            tone: priority === "urgent" ? "err" : "ok",
+            body: `Trigger: ${trigger}\nGrupo: ${group} | Macro: ${macro}\nTags: ${tags.join(", ")}`
+          },
+          {
+            title: "STEP 2 // TIME AUTOMATION (ANTI-LOOP GUARD)",
+            badge: autoBadge,
+            tone: autoTone,
+            body: autoBody
+          },
+          {
+            title: "STEP 3 // LGPD PII MASKING (PRE-RAG / PRE-LLM)",
+            badge: pii.found.length ? `${pii.found.length} PII REDACTED` : "CLEAN INPUT",
+            tone: "ok",
+            body: `Campos mascarados: ${pii.found.length ? pii.found.join(", ") : "nenhum"}\nContexto seguro enviado ao Copilot:\n"${pii.sanitized}"`
+          },
+          {
+            title: "STEP 4 // AUDITABLE RAG KNOWLEDGE LOOKUP",
+            badge: rag.grounded ? `CITED ${rag.top.map((t) => t.id).join(", ")}` : "REFUSED (NO SOURCE)",
+            tone: rag.grounded ? "ok" : "err",
+            body: rag.grounded
+              ? rag.top.map((t) => `[${t.id}] ${t.title}\nTrecho: ${t.excerpt}`).join("\n\n")
+              : "Score abaixo do limite minimo. O sistema recusa inventar politica inexistente e exige acao humana."
+          }
+        ];
+
+        document.getElementById("pipelineView").innerHTML = steps
+          .map(
+            (s) => `<div class="step"><div class="step-head"><span class="step-title">${s.title}</span><span class="pill ${s.tone}">${s.badge}</span></div><pre>${s.body}</pre></div>`
+          )
+          .join("");
+
+        currentDraft = { ticketId, grounded: rag.grounded, text: draftText };
+        pushAudit(`TRIAGED ${ticketId} -> ${group} | RAG=${rag.grounded ? "OK" : "REFUSED"} | HITL paused.`);
+
+        document.getElementById("hitlContainer").innerHTML = `
+          <div class="hitl-box">
+            <div class="step-head">
+              <span class="step-title">STEP 5 // AGENT COPILOT HITL GATE (${ticketId} · public: false)</span>
+              <span class="pill warn">AWAITING AGENT</span>
+            </div>
+            <textarea id="copilotDraftEdit" style="min-height:76px;margin-top:6px;">${draftText}</textarea>
+            <div class="hitl-actions">
+              <button class="btn ok" type="button" ${rag.grounded ? "" : "disabled"} onclick="decideAgent('approved')">Aprovar &amp; Enviar</button>
+              <button class="btn warn" type="button" onclick="decideAgent('edited')">Editar &amp; Enviar</button>
+              <button class="btn err" type="button" onclick="decideAgent('rejected')">Rejeitar &amp; Escalar</button>
+            </div>
+          </div>`;
+      }
+
+      function decideAgent(decision) {
+        if (!currentDraft) return;
+        const { ticketId } = currentDraft;
+        const box = document.getElementById("hitlContainer");
+        if (decision === "approved") {
+          pushAudit(`AGENT APPROVED :: ${ticketId} resposta publica liberada com citacao KB.`);
+          box.innerHTML = `<div class="step" style="margin-top:12px;border-color:rgba(16,185,129,0.5);"><div class="step-head"><span class="step-title">DECISAO REGISTRADA // ${ticketId}</span><span class="pill ok">APPROVED &amp; SENT</span></div><pre>Agente humano validou a citacao oficial e publicou a resposta ao cliente.</pre></div>`;
+        } else if (decision === "edited") {
+          pushAudit(`AGENT EDITED :: ${ticketId} resposta revisada manualmente e enviada.`);
+          box.innerHTML = `<div class="step" style="margin-top:12px;border-color:rgba(245,158,11,0.5);"><div class="step-head"><span class="step-title">DECISAO REGISTRADA // ${ticketId}</span><span class="pill warn">EDITED &amp; SENT</span></div><pre>Agente humano ajustou o texto do rascunho antes do envio publico. Auditoria salva.</pre></div>`;
+        } else {
+          pushAudit(`AGENT REJECTED :: ${ticketId} retido e escalado sem resposta automatica.`);
+          box.innerHTML = `<div class="step" style="margin-top:12px;border-color:rgba(244,63,94,0.5);"><div class="step-head"><span class="step-title">DECISAO REGISTRADA // ${ticketId}</span><span class="pill err">REJECTED &amp; ESCALATED</span></div><pre>Envio bloqueado pelo agente. Chamado escalado para especialista N2/Financeiro.</pre></div>`;
+        }
+        currentDraft = null;
+      }
+    </script>
+  </body>
+</html>
